@@ -6,6 +6,8 @@
 
 Photon reproduces the some of the functionality of more expensive tools, using a few inexpensive/readily available parts. It measures ambient light (incident, and reflected as a wide-area average), solves aperture and shutter in whole, half or third stops, has cine modes with frame rate and shutter angle, and shows the colour temperature with filter suggestions.
 
+See the [features](#features).
+
 There is soldering involved, but don't let that put you off, [it's easy](https://www.youtube.com/watch?v=Qps9woUGkvI).
 
 COMING SOON: Custom sensor with [Flash Mode](https://www.veeb.ch/projects/flash-aaahhh-ahhhhhh)
@@ -120,6 +122,33 @@ Before the first upload, look at [`config.py`](/config.py): it says whether your
 ## Using the Light Meter 
 
 The [user guide](/docs/README.md) explains the controls, pages and calibration. [Tuning](/docs/TUNING.md) lists every constant that you can adjust.
+
+## Features
+
+| Feature | Details |
+|---|---|
+| Incident metering | EV = log2(lux / 2.5), C = 250 |
+| Reflected metering | Bare sensor without a dome, averaging about half of the room. Not a spot meter |
+| Aperture and shutter priority | Push the knob |
+| Stop systems | Whole, whole + tenths, half and third stops. A digit after the solved value means tenths towards less exposure |
+| ISO | 0.5 to 1,024,000 |
+| Exposure compensation | -3 to +20 (EX.C) |
+| ND filters | 0.0 to 3.0 |
+| Cine modes | Frame rate and shutter angle, rounded once from the exact value |
+| Colour temperature | From the BH1745, roughly 2000 to 10000 K |
+| Filters and gels | FILM.T with DIFF, MIRED, LENS (Wratten) and LIGHT (CTO/CTB fraction) |
+| Light level | Lux and foot-candles |
+| Continuous reading | Next reading 0.6 s after the last one ended; stops after 15 minutes |
+| Last reading at power-on | LAST in the SETUP tab |
+| Settings memory | `settings.json` in the flash of the Pico |
+| Calibration | One set of offsets for each optical state, plus MATCH against a reference meter |
+| Battery | Level and voltage from VSYS |
+
+### Limitations
+
+- No flash metering: one BH1745 result covers at least 160 ms and there is no trigger input or sync output.
+- No flicker or infrared detection, and no green/magenta tint.
+- P.OFF turns off the screen only; use the power switch to cut the power.
 
 ## Tests
 
