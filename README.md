@@ -4,7 +4,7 @@
 
 # Photon: an open-source incident light meter 
 
-Photon reproduces the some of the functionality of more expensive tools, using a few inexpensive/readily available parts. Currently it measures ambient light brightness, as well as the red, green and blue components of the light, which might allow White Balance readings in future iterations.
+Photon reproduces the some of the functionality of more expensive tools, using a few inexpensive/readily available parts. It measures ambient light (incident, and reflected as a wide-area average), solves aperture and shutter in whole, half or third stops, has cine modes with frame rate and shutter angle, and shows the colour temperature with filter suggestions.
 
 There is soldering involved, but don't let that put you off, [it's easy](https://www.youtube.com/watch?v=Qps9woUGkvI).
 
@@ -81,7 +81,7 @@ Once you've tested that things are working, squeeze the parts into an enclosure.
 
 ## Software
 
-Download a `uf2` image from the [Pimoroni github repository](https://github.com/pimoroni/pimoroni-pico/releases) and install it on the Pico according to the instructions. You need to use the Pimoroni image to be able to use Pimoroni drivers for the light sensor.
+Install a current MicroPython `uf2` image for your board from [micropython.org](https://micropython.org/download/) on the Pico. The Pimoroni image also works, but it is no longer needed: Photon now has its own driver for the light sensor.
 
 Clone this repository to your computer using the commands (from a terminal):
 
@@ -113,11 +113,21 @@ The uploader normally detects the only connected MicroPython board. If more than
 
 Linux port names commonly look like `/dev/ttyACM0`. Close Thonny, serial monitors, and other programs using the Pico before uploading. To inspect the commands without changing the board, add `--dry-run`.
 
-All required files are copied to the Pico, which is then soft-reset so `main.py` starts. It will also autorun after later power cycles.
+All required files are copied to the Pico, which is then reset so `main.py` starts. It will also autorun after later power cycles. An upload keeps the settings and the calibration on the Pico.
+
+Before the first upload, look at [`config.py`](/config.py): it says whether your Photon has a dome, which board it uses and how the knob counts.
 
 ## Using the Light Meter 
 
-A tutorial on getting the most out of your new meter is in the [docs](/docs) section. 
+The [user guide](/docs/README.md) explains the controls, pages and calibration. [Tuning](/docs/TUNING.md) lists every constant that you can adjust.
+
+## Tests
+
+```sh
+python3 -m unittest discover -s test
+```
+
+[`test/README.md`](/test/README.md) describes the optional tests with a real MicroPython.
 
 ## Press
 
@@ -143,24 +153,12 @@ GNU GENERAL PUBLIC LICENSE Version 3.0
 # Appendix
 ## Calculation of Values
 
-The simple calculations that lead to a reading are based on the Wikipedia entry on [exposure value](https://en.wikipedia.org/wiki/Exposure_value).
+The BH1745 counts become [illuminance](https://en.wikipedia.org/wiki/Illuminance) $E$ in lux with the coefficients of the [ESPHome bh1745 component](https://esphome.io/components/sensor/bh1745/), which credits ROHM. The [exposure value](https://en.wikipedia.org/wiki/Exposure_value) at ISO 100 is
 
-The [illuminance](https://en.wikipedia.org/wiki/Illuminance) returned by the Pimoroni BH1745 ( $L$ ) is converted to an exposure value ( $E_v$ ) for ISO 100 using
+$$EV_{100}=\log_2 {{E} \over {2.5}} + \text{offset}$$
 
-$$E_v=\log _2  {{L} \over {C}},$$
+for incident light ([calibration constant](https://en.wikipedia.org/wiki/Light_meter#Calibration_constants) $C = 250$) and $\log_2 (8E/\pi) + \text{offset}$ for reflected light ($K = 12.5$, evenly lit half-space). Then
 
-where $C$ is the light meter [calibration constant](https://en.wikipedia.org/wiki/Light_meter#Calibration_constants).
+$$EV=EV_{100} + \log_2 {{ISO}\over{100}} - \text{ND} - \text{compensation}$$
 
-This exposure value is then adjusted to an Exposure value for the chosen ISO ( $E_{ISO}$ ) using
-
-$$E_{ISO}=E_v + \log_2 {{ISO}\over{100}}.$$
-
-Then, depending on the priority on the light meter, the remaining value is calculated using
-
-$$t = {{N^2} \over {2^{E_{ISO}}}}$$  
-
-or
-
-$$N = \sqrt{t 2^{ E_{ISO}}}$$
-
-where $t$ is shutter speed and $N$ is f-stop. The value is then rounded to the nearest nominal value and displayed on the screen.
+Aperture and shutter are solved on the positions in their lists, in whole, half or third stops, so that $2\log_2 N - \log_2 t = EV$. In the cine modes $t = \text{angle}/360/\text{fps}$.
