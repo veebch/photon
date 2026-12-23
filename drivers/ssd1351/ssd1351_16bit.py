@@ -83,7 +83,7 @@ class SSD1351(framebuf.FrameBuffer):
         self.pincs(1)
         self.pindc(dc)
         self.pincs(0)
-        self.spi.write(bytes(mv))
+        self.spi.write(mv)  # Photon: no copy, saves 256 bytes of garbage per line
         self.pincs(1)
 
     # Write lines from the framebuf out of order to match the mapping of the
